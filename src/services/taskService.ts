@@ -24,7 +24,8 @@ function mapRowToTask(row: TaskRow): Task{
 export async function getTasksByDate(taskDate: string): Promise<Task[]>{
     const db = await getDatabase();
 
-    const rows = await db.select<TaskRow[]>("SELECT id, title, created_at, task_date, is_completed, completed_at FROM tasks WHERE task_date = $1 ORDER BY sort_order ASC, id ASC",
+    const rows = await db.select<TaskRow[]>(
+        "SELECT id, title, created_at, task_date, is_completed, completed_at FROM tasks WHERE task_date = $1 ORDER BY is_completed ASC, sort_order ASC, id ASC",
         [taskDate]
     );
     

@@ -110,7 +110,11 @@ export function useTasks(){
         try{
             setError(null);
             const newTask = await createTask(trimmed, getLocalDateString());
-            setTasks((prev) => [...prev, newTask]);
+            setTasks((prev) => [
+                    ...prev.filter((task) => !task.isCompleted),
+                    newTask,
+                    ...prev.filter((task) => task.isCompleted),
+                ]);
             return true;
         }
         catch(err){
@@ -132,17 +136,24 @@ export function useTasks(){
         try{
             setError(null);
             await toggleTaskInDb(id, nextCompleted, nextCompletedAt);
-            setTasks((prev) =>
-                prev.map((task) =>
-                    task.id === id
-                        ? {
-                            ...task,
-                            isCompleted: nextCompleted,
-                            completedAt: nextCompletedAt,
-                        }
-                    : task
-                )
-            );
+            setTasks((prev) => {
+                const updatedTask: Task = {
+                        ...target,
+                        isCompleted: nextCompleted,
+                        completedAt: nextCompletedAt,
+                    };
+                    const withoutTarget = prev.filter((task) => task.id !== id);
+
+                    if (nextCompleted) {
+                        return [...withoutTarget, updatedTask];
+                    }
+
+                    return [
+                        ...withoutTarget.filter((task) => !task.isCompleted),
+                        updatedTask,
+                        ...withoutTarget.filter((task) => task.isCompleted),
+                    ];
+            });
         }
         catch(err){
             setError("Failed to update task");
