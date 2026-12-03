@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Task } from "../models/Task";
+import { getTasksByDate, createTask, toggleTask as toggleTaskInDb, deleteTask as deleteTaskFromDb } from "../services/taskService";
 
 function getLocalDateString(): string {
     const now = new Date();
@@ -14,46 +15,104 @@ function getLocalDateString(): string {
 // Цель - не смешивать бизнес-логику с версткой.
 export function useTasks(){
     const [tasks, setTasks] = useState<Task[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
-    const addTask = (title: string): boolean => {
+    useEffect(() => {
+        let isCancelled = false;
+
+        async function loadTasks(){
+            try{
+                setError(null);
+                const loaded = await getTasksByDate(getLocalDateString());
+                if (!isCancelled){
+                    setTasks(loaded);
+                }
+            }
+            catch(err){
+                console.error("Failed to load tasks: ", err);
+                if (!isCancelled){
+                    setError("Failed to load tasks");
+                }
+            }
+            finally{
+                if (!isCancelled){
+                    setIsLoading(false);
+                }
+            }
+        }
+
+        void loadTasks();
+        
+        return () => {
+            isCancelled = true;
+        };
+    }, [])
+
+    const addTask = async (title: string): Promise<boolean> => {
         const trimmed = title.trim();
         if (!trimmed){
             return false;
         }
 
-        const newTask: Task = {
-            id: Date.now(),
-            title: trimmed,
-            createdAt: new Date().toISOString(),
-            taskDate: getLocalDateString(),
-            isCompleted: false,
-            completedAt: null,
-        };
-
-        setTasks((prev) => [...prev, newTask]);
-        return true;
+        try{
+            setError(null);
+            const newTask = await createTask(trimmed, getLocalDateString());
+            setTasks((prev) => [...prev, newTask]);
+            return true;
+        }
+        catch(err){
+            console.error("Failed to add tasks: ", err);
+            setError("Failed to add task");
+            return false;
+        }
     }
 
-    const toggleTask = (id: number): void => {
-        setTasks((prev) =>
-            prev.map((task) =>
-                task.id === id
-                    ? {
-                        ...task,
-                        isCompleted: !task.isCompleted,
-                        completedAt: !task.isCompleted ? new Date().toISOString() : null,
-                    }
-                : task
-            )
-        );
+    const toggleTask = async (id: number): Promise<void> => {
+        const target = tasks.find((t) => t.id === id);
+        if(!target){
+            return;
+        }
+
+        const nextCompleted = !target.isCompleted;
+        const nextCompletedAt = nextCompleted ? new Date().toISOString() : null;
+
+        try{
+            setError(null);
+            await toggleTaskInDb(id, nextCompleted, nextCompletedAt);
+            setTasks((prev) =>
+                prev.map((task) =>
+                    task.id === id
+                        ? {
+                            ...task,
+                            isCompleted: nextCompleted,
+                            completedAt: nextCompletedAt,
+                        }
+                    : task
+                )
+            );
+        }
+        catch(err){
+            setError("Failed to update task");
+        }
     };
 
-    const deleteTask = (id: number): void => {
-        setTasks((prev) => prev.filter((task) => task.id !== id))
+    const deleteTask = async (id: number): Promise<void> => {
+        try{
+            setError(null);
+            await deleteTaskFromDb(id);
+            setTasks((prev) => prev.filter((task) => task.id !== id));
+        }
+        catch(err){
+            console.error("Failed to delete task: ", err);
+            setError("failed to delete task");
+        }
     };
 
     return {
         tasks,
+        isLoading,
+        error,
         addTask,
         toggleTask,
         deleteTask,

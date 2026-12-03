@@ -5,17 +5,22 @@ import { useTasks } from "./hooks/useTasks";
 import "./App.css";
 
 function App() {
-  const { tasks, addTask, toggleTask, deleteTask } = useTasks();
+  const { tasks, isLoading, error, addTask, toggleTask, deleteTask } = useTasks();
 
   return (
     <main className="app-container">
       <Header />
       <TaskInput onAdd={addTask} />
-      <TaskList 
-        tasks={tasks}
-        onToggle={toggleTask}
-        onDelete={deleteTask}
-      />
+      {error && <p className="error-message">{error}</p>}
+      {isLoading ? (
+        <p className="loading-message">Loading tasks...</p>
+      ) : (
+        <TaskList
+          tasks={tasks}
+          onToggle={toggleTask}
+          onDelete={deleteTask}
+        />
+      )}
     </main>
   );
 }

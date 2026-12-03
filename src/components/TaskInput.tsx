@@ -1,16 +1,16 @@
 import { useState, FormEvent } from "react";
 
 interface TaskInputProps{
-    onAdd: (title: string) => boolean;
+    onAdd: (title: string) => Promise<boolean>;
 }
 
 export function TaskInput({ onAdd }: TaskInputProps){
     const [text, setText] = useState("");
 
     // вызывает переданную извне функцию onAdd(text)
-    const handleSubmit = (e: FormEvent) => {
+    const handleSubmit = async (e: FormEvent) => {
         e.preventDefault(); // отмена стандартной перезагрузки страницы
-        const added = onAdd(text);
+        const added = await onAdd(text);
         if (added){
             setText("");    // очистка поля после успешного добавления
         }
