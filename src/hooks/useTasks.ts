@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { Task } from "../models/Task";
-import { getTasksByDate, createTask, toggleTask as toggleTaskInDb, deleteTask as deleteTaskFromDb, updateTaskTitle as updateTaskTitleFromDb } from "../services/taskService";
+import { getTasksByDate, 
+    createTask, 
+    toggleTask as toggleTaskInDb, 
+    deleteTask as deleteTaskFromDb,
+    updateTaskTitle as updateTaskTitleFromDb, 
+    updateTasksOrder as updateTasksOrderInDb 
+} from "../services/taskService";
 
 function getLocalDateString(): string {
     const now = new Date();
@@ -17,6 +23,34 @@ export function useTasks(){
     const [tasks, setTasks] = useState<Task[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+
+    const reorderTasks = async (fromIndex: number, toIndex: number): Promise<void> => {
+        if (
+            fromIndex === toIndex ||
+            fromIndex < 0 ||
+            toIndex < 0 ||
+            fromIndex >= tasks.length ||
+            toIndex >= tasks.length
+        ) {
+            return;
+        }
+    
+        const previousTasks = tasks;
+        const updatedTasks = [...tasks];
+        const [movedTask] = updatedTasks.splice(fromIndex, 1);
+        updatedTasks.splice(toIndex, 0, movedTask);
+    
+        setTasks(updatedTasks);
+    
+        try {
+            setError(null);
+            await updateTasksOrderInDb(updatedTasks.map((t) => t.id));
+        } catch (err) {
+            console.error("Failed to reorder tasks:", err);
+            setError("Failed to reorder tasks");
+            setTasks(previousTasks);
+        }
+    };
 
     useEffect(() => {
         let isCancelled = false;
@@ -148,5 +182,6 @@ export function useTasks(){
         toggleTask,
         deleteTask,
         updateTaskTitle,
+        reorderTasks,
     };
 }

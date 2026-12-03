@@ -1,7 +1,8 @@
 import Database from "@tauri-apps/plugin-sql";
 import { migration001 } from "./migrations/001_initial";
+import { migration002 } from "./migrations/002_add_sort_order";
 
-const migrations = [migration001];
+const migrations = [migration001, migration002];
 
 // кэширует Promise инициализации, аналог Lazy<Task<Database>> в C#
 let dbPromise: Promise<Database> | null = null;

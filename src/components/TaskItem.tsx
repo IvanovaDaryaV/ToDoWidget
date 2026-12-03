@@ -1,16 +1,35 @@
 import { Task } from "../models/Task";
-import { KeyboardEvent, useState } from "react";
+import { DragEvent, KeyboardEvent, useState } from "react";
 
 // отвечает за одну строку задачи
 
 interface TaskItemProps {
     task: Task;
+    orderNumber: number;
     onToggle: (id: number) => void;
     onDelete: (id: number) => void;
     onEdit: (id: number, newTitle: string) => Promise<boolean>;
+    isDragging: boolean;
+    isDragOver: boolean;
+    onDragStart: () => void;
+    onDragOver: (e: DragEvent<HTMLLIElement>) => void;
+    onDrop: () => void;
+    onDragEnd: () => void;
 }
 
-export function TaskItem({ task, onToggle, onDelete, onEdit }: TaskItemProps){
+export function TaskItem({ 
+    task, 
+    orderNumber, 
+    onToggle, 
+    onDelete, 
+    onEdit, 
+    isDragging,
+    isDragOver,
+    onDragStart,
+    onDragOver,
+    onDrop,
+    onDragEnd
+}: TaskItemProps){
     const [isEditing, setIsEditing] = useState(false);
     const [draftTitle, setDraftTitle] = useState(task.title);
 
@@ -42,13 +61,28 @@ export function TaskItem({ task, onToggle, onDelete, onEdit }: TaskItemProps){
         }
     };
 
-    return (<li className={task.isCompleted ? "task-item completed" : "task-item"}>
+    const itemClassName = [
+        "task-item",
+        task.isCompleted ? "completed" : "",
+        isDragging ? "dragging" : "",
+        isDragOver ? "drag-over" : "",
+    ]
+        .filter(Boolean)
+        .join(" ");
+
+    return (<li className={itemClassName}
+            draggable={!isEditing}
+            onDragStart={onDragStart}
+            onDragOver={onDragOver}
+            onDrop={onDrop}
+            onDragEnd={onDragEnd}>
         <input 
             type="checkbox"
             className="task-checkbox"
             checked={task.isCompleted}
             onChange={() => onToggle(task.id)}
         />
+        <span className="task-number">{orderNumber}.</span>
         {isEditing ? (
             <input
                 type="text"

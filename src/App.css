@@ -138,3 +138,20 @@
       border-radius: 6px;
       outline: none;
     }
+
+    .task-number {
+      min-width: 22px;
+      font-size: 13px;
+      color: #9ca3af;
+      font-variant-numeric: tabular-nums;  /* делает числа одинаковой ширины */
+      flex-shrink: 0;
+    }
+
+    .task-item.dragging {
+      opacity: 0.5;
+    }
+
+    .task-item.drag-over {
+      border-color: #3b82f6;
+      background-color: #eff6ff;
+    }

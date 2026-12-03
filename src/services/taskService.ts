@@ -24,7 +24,7 @@ function mapRowToTask(row: TaskRow): Task{
 export async function getTasksByDate(taskDate: string): Promise<Task[]>{
     const db = await getDatabase();
 
-    const rows = await db.select<TaskRow[]>("SELECT id, title, created_at, task_date, is_completed, completed_at FROM tasks WHERE task_date = $1 ORDER BY id ASC",
+    const rows = await db.select<TaskRow[]>("SELECT id, title, created_at, task_date, is_completed, completed_at FROM tasks WHERE task_date = $1 ORDER BY sort_order ASC, id ASC",
         [taskDate]
     );
     
@@ -35,9 +35,14 @@ export async function createTask(title: string, taskDate: string): Promise<Task>
     const db = await getDatabase();
     
     const createdAt = new Date().toISOString();
-    
-    const result = await db.execute("INSERT INTO tasks (title, created_at, task_date, is_completed, completed_at) VALUES ($1, $2, $3, 0, NULL)", 
-        [title, createdAt, taskDate]
+    const maxOrderRows = await db.select<{ max_order: number | null }[]>(
+        "SELECT MAX(sort_order) AS max_order FROM tasks WHERE task_date = $1",
+        [taskDate]
+    );
+    const nextOrder = (maxOrderRows[0]?.max_order ?? 0) + 1;
+
+    const result = await db.execute("INSERT INTO tasks (title, created_at, task_date, is_completed, completed_at, sort_order) VALUES ($1, $2, $3, 0, NULL, $4)",
+        [title, createdAt, taskDate, nextOrder]
     );
 
     const id = result.lastInsertId;
@@ -77,4 +82,15 @@ export async function updateTaskTitle(id: number, title: string){
     await db.execute("UPDATE tasks SET title = $1 WHERE id = $2",
         [title, id]
     );
+}
+
+export async function updateTasksOrder(orderedIds: number[]): Promise<void> {
+    const db = await getDatabase();
+
+    for (let i = 0; i < orderedIds.length; i++) {
+        await db.execute(
+            "UPDATE tasks SET sort_order = $1 WHERE id = $2",
+            [i + 1, orderedIds[i]]
+        );
+    }
 }
