@@ -8,7 +8,7 @@ let dbPromise: Promise<Database> | null = null;
 
 async function initDatabase(): Promise<Database>{
     // открывает бд
-    const db = await Database.load("sqlite:little-tasks.db");
+    const db = await Database.load("sqlite:todo-widget.db");
 
     // создает таблицу 
     await db.execute("create table if not exists schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)");
