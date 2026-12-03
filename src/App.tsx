@@ -5,7 +5,7 @@ import { useTasks } from "./hooks/useTasks";
 import "./App.css";
 
 function App() {
-  const { tasks, isLoading, error, addTask, toggleTask, deleteTask } = useTasks();
+  const { tasks, isLoading, error, addTask, toggleTask, deleteTask, updateTaskTitle } = useTasks();
 
   return (
     <main className="app-container">
@@ -19,6 +19,7 @@ function App() {
           tasks={tasks}
           onToggle={toggleTask}
           onDelete={deleteTask}
+          onEdit={updateTaskTitle}
         />
       )}
     </main>

@@ -127,3 +127,14 @@
       color: #6b7280;
       font-size: 14px;
     }
+
+    .task-edit-input {
+      flex: 1;
+      min-width: 0;
+      font-size: 14px;
+      font-family: inherit;
+      padding: 4px 8px;
+      border: 1px solid #3b82f6;
+      border-radius: 6px;
+      outline: none;
+    }

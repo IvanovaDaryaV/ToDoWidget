@@ -70,3 +70,11 @@ export async function deleteTask(id: number): Promise<void>{
         [id]
     );
 }
+
+export async function updateTaskTitle(id: number, title: string){
+    const db = await getDatabase();
+
+    await db.execute("UPDATE tasks SET title = $1 WHERE id = $2",
+        [title, id]
+    );
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Task } from "../models/Task";
-import { getTasksByDate, createTask, toggleTask as toggleTaskInDb, deleteTask as deleteTaskFromDb } from "../services/taskService";
+import { getTasksByDate, createTask, toggleTask as toggleTaskInDb, deleteTask as deleteTaskFromDb, updateTaskTitle as updateTaskTitleFromDb } from "../services/taskService";
 
 function getLocalDateString(): string {
     const now = new Date();
@@ -109,6 +109,37 @@ export function useTasks(){
         }
     };
 
+    const updateTaskTitle = async (id: number, newTitle: string): Promise<boolean> => {
+        const trimmed = newTitle.trim();
+        if (!trimmed){
+            return false;
+        }
+        
+        const target = tasks.find((t) => t.id === id);
+        if (!target) {
+        return false;
+        }
+        if (target.title === trimmed) {
+            return true;
+        }
+
+        try{
+            setError(null);
+            await updateTaskTitleFromDb(id, trimmed);
+            setTasks((prev) =>
+                prev.map((task) =>
+                    task.id === id ? { ...task, title: trimmed, } : task
+                )
+            );
+            return true;
+        }
+        catch(err){
+            console.error("Failed to update task title: ", err);
+            setError("failed to update task title");
+            return false;
+        }
+    }
+
     return {
         tasks,
         isLoading,
@@ -116,5 +147,6 @@ export function useTasks(){
         addTask,
         toggleTask,
         deleteTask,
+        updateTaskTitle,
     };
 }

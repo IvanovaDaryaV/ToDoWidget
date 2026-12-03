@@ -7,9 +7,10 @@ interface TaskListProps {
     tasks: Task[];
     onToggle: (id: number) => void;
     onDelete: (id: number) => void;
+    onEdit: (id: number, newTitle: string) => Promise<boolean>;
 }
 
-export function TaskList({ tasks, onToggle, onDelete }: TaskListProps){
+export function TaskList({ tasks, onToggle, onDelete, onEdit }: TaskListProps){
     if (tasks.length === 0){
         return(<div className="empty-state">
             No tasks for today. Add one above!
@@ -25,6 +26,7 @@ export function TaskList({ tasks, onToggle, onDelete }: TaskListProps){
                         task={task}
                         onToggle={onToggle}
                         onDelete={onDelete}
+                        onEdit={onEdit}
                     />
                 )))}
             </ul>
