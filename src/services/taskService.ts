@@ -94,3 +94,56 @@ export async function updateTasksOrder(orderedIds: number[]): Promise<void> {
         );
     }
 }
+
+let carryOverPromise: Promise<void> | null = null;
+
+export async function carryOverIncompleteTasks(todayDate: string): Promise<void> {
+    if (carryOverPromise) {
+            return carryOverPromise;
+        }
+
+    carryOverPromise = (async () => {
+        try {
+            const db = await getDatabase();
+
+            const tasksToCarry = await db.select<{ id: number; title: string }[]>(
+                `SELECT id, title
+                    FROM tasks
+                    WHERE is_completed = 0
+                    AND task_date < $1
+                    AND id NOT IN (
+                        SELECT carried_from_task_id
+                        FROM tasks
+                        WHERE carried_from_task_id IS NOT NULL
+                    )
+                    ORDER BY task_date ASC, sort_order ASC, id ASC`,
+                [todayDate]
+            );
+
+            if (tasksToCarry.length === 0) {
+                return;
+            }
+
+            const maxOrderRows = await db.select<{ max_order: number | null }[]>(
+                "SELECT MAX(sort_order) AS max_order FROM tasks WHERE task_date = $1",
+                [todayDate]
+            );
+            let nextSortOrder = (maxOrderRows[0]?.max_order ?? 0) + 1;
+            const now = new Date().toISOString();
+
+            for (const oldTask of tasksToCarry) {
+                await db.execute(
+                    `INSERT INTO tasks (title, created_at, task_date, is_completed, completed_at, sort_order,
+                    carried_from_task_id)
+                        VALUES ($1, $2, $3, 0, NULL, $4, $5)`,
+                    [oldTask.title, now, todayDate, nextSortOrder, oldTask.id]
+                );
+                nextSortOrder += 1;
+            }
+        } finally {
+            carryOverPromise = null;
+        }
+    })();
+
+    return carryOverPromise;
+}

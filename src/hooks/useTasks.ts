@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Task } from "../models/Task";
 import { getTasksByDate, 
     createTask, 
     toggleTask as toggleTaskInDb, 
     deleteTask as deleteTaskFromDb,
     updateTaskTitle as updateTaskTitleFromDb, 
-    updateTasksOrder as updateTasksOrderInDb 
+    updateTasksOrder as updateTasksOrderInDb,
+    carryOverIncompleteTasks,
 } from "../services/taskService";
 
 function getLocalDateString(): string {
@@ -23,6 +24,8 @@ export function useTasks(){
     const [tasks, setTasks] = useState<Task[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+
+    const currentDateRef = useRef<string>(getLocalDateString());
 
     const reorderTasks = async (fromIndex: number, toIndex: number): Promise<void> => {
         if (
@@ -58,6 +61,9 @@ export function useTasks(){
         async function loadTasks(){
             try{
                 setError(null);
+                const today = getLocalDateString();
+                currentDateRef.current = today;
+                await carryOverIncompleteTasks(today);
                 const loaded = await getTasksByDate(getLocalDateString());
                 if (!isCancelled){
                     setTasks(loaded);
@@ -76,10 +82,22 @@ export function useTasks(){
             }
         }
 
+        function checkDayChange() {
+            const today = getLocalDateString();
+            if (today !== currentDateRef.current) {
+                void loadTasks();
+            }
+        }
+
         void loadTasks();
+
+        window.addEventListener("focus", checkDayChange);
+        const intervalId = window.setInterval(checkDayChange, 60_000);
         
         return () => {
             isCancelled = true;
+            window.removeEventListener("focus", checkDayChange);
+            window.clearInterval(intervalId);
         };
     }, [])
 
