@@ -1,7 +1,7 @@
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Manager, WindowEvent,
+    AppHandle, Manager, PhysicalPosition, Position, WindowEvent,
 };
 
 fn show_main_window(app: &AppHandle) {
@@ -9,6 +9,19 @@ fn show_main_window(app: &AppHandle) {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
+    }
+}
+
+fn position_bottom_right(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        if let (Ok(Some(monitor)), Ok(win_size)) = (window.current_monitor(), window.outer_size()) {
+            let work_area = monitor.work_area();
+            // let margin = (12.0 * monitor.scale_factor()) as i32;
+            let margin = (monitor.scale_factor()) as i32;
+            let x = work_area.position.x + work_area.size.width as i32 - win_size.width as i32 - margin;
+            let y = work_area.position.y + work_area.size.height as i32 - win_size.height as i32 - margin;
+            let _ = window.set_position(Position::Physical(PhysicalPosition::new(x, y)));
+        }
     }
 }
 
@@ -21,6 +34,7 @@ pub fn run() {
         .plugin(tauri_plugin_sql::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
+            position_bottom_right(app.handle());
             let open_item = MenuItem::with_id(app, "open", "Open", true, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open_item, &quit_item])?;

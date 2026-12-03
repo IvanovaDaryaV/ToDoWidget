@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import pinIcon from "../assets/pin.png";
 
 interface HeaderProps{
     completedCount: number;
@@ -35,7 +36,11 @@ export function Header({ completedCount, totalCount } : HeaderProps){
                     title={isPinned ? "Unpin window" : "Pin on top"}
                     aria-pressed={isPinned}
                 >
-                    {isPinned ? "Pinned" : "Pin"}
+                    <img
+                        src={pinIcon}
+                        alt={isPinned ? "Pinned" : "Pin"}
+                        className="pin-icon"
+                    />
                 </button>
             </div>
             <div className="header-meta">
