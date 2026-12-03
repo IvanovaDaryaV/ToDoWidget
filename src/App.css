@@ -26,7 +26,6 @@
     .header-date {
       font-size: 13px;
       color: #6b7280;
-      margin-top: 2px;
     }
 
     .task-input {
@@ -184,4 +183,17 @@
       background-color: #dbeafe;
       color: #1d4ed8;
       border-color: #93c5fd;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 2px;
+    }
+
+    .header-counter {
+      font-size: 12px;
+      font-weight: 500;
+      color: #6b7280;
     }

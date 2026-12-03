@@ -1,8 +1,13 @@
 import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
+interface HeaderProps{
+    completedCount: number;
+    totalCount: number;
+}
+
 // Компонент - функция, которая возвращает JSX (HTML-подобную разметку прямо внутри TypeScript)
-export function Header(){
+export function Header({ completedCount, totalCount } : HeaderProps){
     const [isPinned, setIsPinned] = useState<boolean>(
         () => localStorage.getItem("alwaysOnTop") === "true"
       );
@@ -33,6 +38,11 @@ export function Header(){
                     {isPinned ? "Pinned" : "Pin"}
                 </button>
             </div>
-            <p className="header-date">{formattedDate}</p>
+            <div className="header-meta">
+                <p className="header-date">{formattedDate}</p>
+                <span className="header-counter">
+                    {completedCount} / {totalCount}
+                </span>
+            </div>
         </header>);
 };
