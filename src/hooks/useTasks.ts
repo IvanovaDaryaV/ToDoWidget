@@ -7,6 +7,7 @@ import { getTasksByDate,
     updateTaskTitle as updateTaskTitleFromDb, 
     updateTasksOrder as updateTasksOrderInDb,
     carryOverIncompleteTasks,
+    cleanupOldTasksIfNeeded,
 } from "../services/taskService";
 
 function getLocalDateString(): string {
@@ -64,6 +65,7 @@ export function useTasks(){
                 const today = getLocalDateString();
                 currentDateRef.current = today;
                 await carryOverIncompleteTasks(today);
+                await cleanupOldTasksIfNeeded(today);
                 const loaded = await getTasksByDate(getLocalDateString());
                 if (!isCancelled){
                     setTasks(loaded);

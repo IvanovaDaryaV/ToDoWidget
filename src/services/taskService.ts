@@ -148,3 +148,49 @@ export async function carryOverIncompleteTasks(todayDate: string): Promise<void>
 
     return carryOverPromise;
 }
+
+const LAST_CLEANUP_MONTH_KEY = "last_cleanup_month";
+let cleanupPromise: Promise<void> | null = null;
+
+export async function cleanupOldTasksIfNeeded(todayDate: string): Promise<void> {
+    if (cleanupPromise) {
+        return cleanupPromise;
+    }
+
+    cleanupPromise = (async () => {
+        try {
+            const db = await getDatabase();
+            const currentMonth = todayDate.slice(0, 7);
+            const currentMonthStart = `${currentMonth}-01`;
+
+            const metadataRows = await db.select<{ value: string }[]>(
+                "SELECT value FROM app_metadata WHERE key = $1",
+                [LAST_CLEANUP_MONTH_KEY]
+            );
+
+            if (metadataRows[0]?.value === currentMonth) {
+                return;
+            }
+
+            const deleteResult = await db.execute(
+                "DELETE FROM tasks WHERE task_date < $1",
+                [currentMonthStart]
+            );
+
+            await db.execute(
+                `INSERT INTO app_metadata (key, value)
+                 VALUES ($1, $2)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+                [LAST_CLEANUP_MONTH_KEY, currentMonth]
+            );
+
+            if (deleteResult.rowsAffected > 0) {
+                await db.execute("VACUUM");
+            }
+        } finally {
+            cleanupPromise = null;
+        }
+    })();
+
+    return cleanupPromise;
+}
