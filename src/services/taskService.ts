@@ -72,8 +72,27 @@ export async function toggleTask(id: number, isCompleted: boolean, completedAt: 
 export async function deleteTask(id: number): Promise<void>{
     const db = await getDatabase();
 
-    await db.execute("DELETE FROM tasks WHERE id = $1",
-        [id]
+    // Collect the task and all its carried-over ancestors so deleting a carried
+    // task does not cause carryOverIncompleteTasks to recreate it on next load.
+    const idsToDelete: number[] = [];
+    const visited = new Set<number>();
+    let currentId: number | null = id;
+
+    while (currentId !== null && !visited.has(currentId)) {
+        visited.add(currentId);
+        idsToDelete.push(currentId);
+
+        const rows: { carried_from_task_id: number | null }[] = await db.select<{ carried_from_task_id: number | null }[]>(
+            "SELECT carried_from_task_id FROM tasks WHERE id = $1",
+            [currentId]
+        );
+        currentId = rows[0]?.carried_from_task_id ?? null;
+    }
+
+    const placeholders = idsToDelete.map((_, index) => `$${index + 1}`).join(", ");
+    await db.execute(
+        `DELETE FROM tasks WHERE id IN (${placeholders})`,
+        idsToDelete
     );
 }
 
